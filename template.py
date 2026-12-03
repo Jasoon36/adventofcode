@@ -3,7 +3,7 @@ class Solution:
         Attempt at Day 
     '''
     def __init__(self):
-        self.year           = '2025'
+        self.year           = '2026'
         self.day            = ''
         self.prod           = self.read('input.txt')
         self.test           = self.read('input_test.txt')
