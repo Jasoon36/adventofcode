@@ -7,7 +7,9 @@ class Solution:
         self.day            = '7'
         self.prod           = self.read('input.txt')
         self.test           = self.read('input_test.txt')
+        self.test2          = self.read('input_test2.txt')
         self.part1TestAns   = '10185,13797'
+        self.part2TestAns   = '1,33'
 
 
     def read(self, filename: str) -> list:
@@ -85,7 +87,7 @@ class Solution:
         if realAttempt:
             input = self.prod
         else:
-            input = self.test
+            input = self.test2
 
         raw_instructions = {}
         
@@ -94,65 +96,107 @@ class Solution:
 
             raw_instructions[instruction_parts[0]] = raw_instructions.get(instruction_parts[0], []) + [instruction_parts[2:]]
 
+        def parseCoordinates(loc: str) -> complex:
+            re, im =  map(int, loc.split(','))
+            return re + im * 1j
+
+
         computed_coordinates = {}
-        instruction_to_coordinate = {}
-        
-        # def parseInstruction(coord: str) -> complex:
-        #     print(coord)
+        instruction_to_coordinates = {}
 
-        #     if coord in computed_coordinates:
-        #         return computed_coordinates[coord]
-            
-        #     for raw_instruction in raw_instructions[coord]:
-        #         try:
-        #             match raw_instruction:
-        #                 case ['at', loc]:
-        #                     re, im =  map(int, loc.split(','))
-        #                     computed_coordinates[coord] = re + im * 1j
 
-        #                 case ['between', x, 'and', y]:
-        #                     if x not in computed_coordinates:
-        #                         computed_coordinates[x] = parseInstruction(x)
-                            
-        #                     if y not in computed_coordinates:
-        #                         computed_coordinates[y] = parseInstruction(y)
-                            
-        #                     computed_coordinates[coord] = (computed_coordinates[x] + computed_coordinates[y]) / 2
+        def reduceInputs(input):
 
-        #                 case [loc, 'from', x]:
-        #                     re, im =  map(int, loc.split(','))
+            n = len(input)
 
-        #                     if x not in computed_coordinates:
-        #                         computed_coordinates[x] = parseInstruction(x)
+            while input:
 
-        #                     computed_coordinates[coord] = re + im * 1j + computed_coordinates[x]
-                    
-        #             if computed_coordinates[coord]:
-        #                 for go_here in raw_instructions:
-        #                     instruction_to_coordinate[go_here] = computed_coordinates[coord]
+                remaining = []
 
-        #             return computed_coordinates[coord]
+                for instruction in input:
+                    instruction_parts = instruction.split(' ')
+                    instruction_message = ' '.join(instruction_parts[2:])
+
+                    match instruction_parts:
+                        case [node, 'is', 'at', loc]:
+                        # get terminating nodes
+                            computed_coordinates[node] = parseCoordinates(loc)
+                            instruction_to_coordinates[instruction_message] = computed_coordinates[node]
+
+                        case [node, 'is', vector, 'from', loc]:
+                            parsed_vector = parseCoordinates(vector)
+                            if loc in computed_coordinates:
+                                computed_coordinates[node] = parsed_vector + computed_coordinates[loc]
+                                instruction_to_coordinates[instruction_message] = computed_coordinates[node]
+                            elif node in computed_coordinates:
+                                computed_coordinates[loc] = computed_coordinates[node] - parsed_vector
+                                instruction_to_coordinates[instruction_message] = computed_coordinates[node]
+                            elif instruction_message in instruction_to_coordinates:
+                                computed_coordinates[node] = instruction_to_coordinates[instruction_message]
+                            else:
+                                remaining.append(instruction)
+
+                        case [node, 'is', 'between', x, 'and', y]:
+                            if x in computed_coordinates and y in computed_coordinates:
+                                computed_coordinates[node] = (computed_coordinates[x] + computed_coordinates[y]) / 2
+                                instruction_to_coordinates[instruction_message] = computed_coordinates[node]
+                            elif node in computed_coordinates and y in computed_coordinates:
+                                computed_coordinates[x] = 2 * computed_coordinates[node] - computed_coordinates[y]
+                                instruction_to_coordinates[instruction_message] = computed_coordinates[node]
+                                print('here')
+                            elif node in computed_coordinates and x in computed_coordinates:
+                                computed_coordinates[y] = 2 * computed_coordinates[node] - computed_coordinates[x]
+                                instruction_to_coordinates[instruction_message] = computed_coordinates[node]
+                            elif instruction_message in instruction_to_coordinates:
+                                computed_coordinates[node] = instruction_to_coordinates[instruction_message]
+                            else:
+                                remaining.append(instruction)
+
+
+                        case _:
+                            remaining.append(instruction)
                 
-        #         except Exception as e:
-        #             continue
-
-        #     return None
-
-        # def findX(coord: str) -> complex:
-            
-        #     result = parseInstruction(coord)
-
-        #     if result:
-        #         return result
-
-            
+                if len(remaining) == n:
+                    break
+                
+                input = remaining
+                n = len(input)
 
 
+            # eh need to figure out more instruction matching and nodes sharing coordinates
+            # for instruction in input:
+            #     instruction_parts = instruction.split(' ')
+            #     instruction_message = ' '.join(instruction_parts[2:])
 
+            return input
+
+        input = reduceInputs(input)
+
+        # for i in input:
+        #     print(i)
+
+        # for k,v in computed_coordinates.items():
+        #     print(k, v)
+
+        # check i still get the correct part 1 ans
+        shovel_loc = computed_coordinates['SHOVEL']
+        print(str(int(shovel_loc.real)) + ',' + str(int(shovel_loc.imag)))
+
+        treasure_loc = computed_coordinates['X']
+
+        return str(int(treasure_loc.real)) + ',' + str(int(treasure_loc.imag))
 
         # return str(int(treasure_loc.real)) + ',' + str(int(treasure_loc.imag))
         
     def runPart2(self):
+
+        # try:
+        #     part2TestAttempt = self.part2()
+        #     assert part2TestAttempt == self.part2TestAns
+        # except AssertionError as e:
+        #     e.add_note(f'part 2 test ans {part2TestAttempt} is not {self.part2TestAns}')
+        #     raise e
+
         realAttempt = True
         print(self.part2(realAttempt))
 
