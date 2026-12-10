@@ -104,6 +104,44 @@ class Solution:
         computed_coordinates = {}
         instruction_to_coordinates = {}
 
+        similarities = {}
+
+        is_vec_from = []
+        is_between = []
+
+        for instruction in input.copy():
+            instruction_parts = instruction.split(' ')
+
+            match instruction_parts:
+                case [node, 'is', vector, 'from', loc]:
+                    for other_instruction in is_vec_from:
+                        a, _, other_vector, __, b = other_instruction.split(' ')
+                        if vector == other_vector:
+                            print('hi')
+                            if node == a:
+                                similarities[b] = similarities.get(b, []) + [loc]
+                                similarities[loc] = similarities.get(loc, []) + [b]
+                            elif loc == b:
+                                similarities[a] = similarities.get(a, []) + [node]
+                                similarities[node] = similarities.get(node, []) + [a]
+
+                    is_vec_from.append(instruction)
+                            
+                case [node, 'is', 'between', x, 'and', y]:
+                    for other_instruction in is_between:
+                        a, _, __, b, ___, c = other_instruction.split(' ')
+                        if x == b and y == c:
+                            similarities[a] = similarities.get(a, []) + [node]
+                            similarities[node] = similarities.get(node, []) + [a]
+                        elif node == a and y == c:
+                            similarities[b] = similarities.get(b, []) + [x]
+                            similarities[x] = similarities.get(x, []) + [b]
+                        elif node == a and x == b:
+                            similarities[c] = similarities.get(c, []) + [y]
+                            similarities[y] = similarities.get(y, []) + [c]
+
+                    is_between.append(instruction)
+            
 
         def reduceInputs(input):
 
@@ -155,12 +193,13 @@ class Solution:
 
                         case _:
                             remaining.append(instruction)
-                
+
                 if len(remaining) == n:
                     break
                 
                 input = remaining
                 n = len(input)
+                print(len(computed_coordinates))
 
 
             # eh need to figure out more instruction matching and nodes sharing coordinates
@@ -172,6 +211,14 @@ class Solution:
 
         input = reduceInputs(input)
 
+        for k, v in similarities.items():
+            if k in computed_coordinates:
+                for j in v:
+                    computed_coordinates[j] = computed_coordinates[k]
+        print(len(computed_coordinates))
+        print(computed_coordinates)
+        print(similarities)
+        
         # for i in input:
         #     print(i)
 
@@ -179,8 +226,8 @@ class Solution:
         #     print(k, v)
 
         # check i still get the correct part 1 ans
-        shovel_loc = computed_coordinates['SHOVEL']
-        print(str(int(shovel_loc.real)) + ',' + str(int(shovel_loc.imag)))
+        # shovel_loc = computed_coordinates['SHOVEL']
+        # print(str(int(shovel_loc.real)) + ',' + str(int(shovel_loc.imag)))
 
         treasure_loc = computed_coordinates['X']
 
@@ -190,12 +237,12 @@ class Solution:
         
     def runPart2(self):
 
-        # try:
-        #     part2TestAttempt = self.part2()
-        #     assert part2TestAttempt == self.part2TestAns
-        # except AssertionError as e:
-        #     e.add_note(f'part 2 test ans {part2TestAttempt} is not {self.part2TestAns}')
-        #     raise e
+        try:
+            part2TestAttempt = self.part2()
+            assert part2TestAttempt == self.part2TestAns
+        except AssertionError as e:
+            e.add_note(f'part 2 test ans {part2TestAttempt} is not {self.part2TestAns}')
+            raise e
 
         realAttempt = True
         print(self.part2(realAttempt))
